@@ -1,0 +1,42 @@
+{
+  "name": "research-dialogue-dsh",
+  "version": "0.1.6",
+  "description": "用日常语言提问，联网查证、阅读论文，按需把问答整理成有出处的调研报告。",
+  "icon": "assets/icon.png",
+  "homepage": "https://github.com/jacksoncai001/research-dialogue#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jacksoncai001/research-dialogue.git"
+  },
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": "./dsh/plugin.mjs",
+  "files": [
+    "AGENTS.md",
+    "assets/icon.png",
+    "cordis.patch.yml",
+    "docs/development.md",
+    "dsh/launch.mjs",
+    "dsh/plugin.mjs",
+    "dsh/turns.mjs",
+    "locale/",
+    "examples/dialogues.md",
+    "skills/research-dialogue/",
+    "src/research_dialogue/**/*.py",
+    "pyproject.toml",
+    "uv.lock"
+  ],
+  "keywords": ["dsh-plugin", "deepseek-harness", "academic-research", "research-dialogue", "markitdown"],
+  "engines": {
+    "node": ">=24.9.0",
+    "dsh": "0.2.2-rc.5"
+  },
+  "os": ["win32"],
+  "cpu": ["x64"],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml",
+      "platforms": ["win32"]
+    }
+  }
+}

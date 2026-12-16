@@ -1,0 +1,68 @@
+name: DSH conversation
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "thermal 每组 4 轮储热对话，interdisciplinary 每组 4 门学科各 2 轮"
+        type: choice
+        required: true
+        default: thermal
+        options: [thermal, interdisciplinary]
+      samples:
+        description: "重复组数。每组都会使用 API 额度"
+        type: choice
+        required: true
+        default: "1"
+        options: ["1", "2", "3"]
+
+permissions:
+  contents: read
+
+jobs:
+  conversation:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: windows-latest
+    # At most three samples, five minutes per turn, plus installation and upload time.
+    timeout-minutes: ${{ inputs.suite == 'interdisciplinary' && 135 || 75 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.13"
+          python-version: "3.12"
+      - name: Install DSH and the candidate tarball in an isolated profile
+        shell: pwsh
+        run: |
+          $manifest = Get-Content -LiteralPath package.json -Raw | ConvertFrom-Json
+          npm.cmd install --global "@deepseek-ai/dsh@$($manifest.engines.dsh)" pnpm@11.28.5
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:DSH_HOME = Join-Path $env:RUNNER_TEMP 'rd-dsh'
+          "DSH_HOME=$env:DSH_HOME" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          npm.cmd pack --ignore-scripts --pack-destination $env:RUNNER_TEMP
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $archive = Join-Path $env:RUNNER_TEMP "$($manifest.name)-$($manifest.version).tgz"
+          dsh.cmd plugin --profile headless add $archive
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          uv sync --locked
+      - name: Evaluate the selected novice conversations and record timings
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          RD_METRICS_FILE: ${{ runner.temp }}/dsh-metrics.json
+          RD_SUITE: ${{ inputs.suite }}
+          RD_SAMPLES: ${{ inputs.samples }}
+        run: uv run --no-sync python tests/ci/dsh_conversation.py
+      - name: Keep only anonymous turn metrics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dsh-metrics
+          path: ${{ runner.temp }}/dsh-metrics.json
+          if-no-files-found: ignore
+          retention-days: 30

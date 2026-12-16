@@ -1,0 +1,10 @@
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+node_modules/
+*.egg-info/
+*.tgz
+调研记录/
+/rd测试*/

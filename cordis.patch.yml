@@ -1,0 +1,16 @@
+- insert:
+    - id: research-dialogue-skill
+      name: research-dialogue-dsh
+    - id: research-dialogue-mcp
+      name: '@deepseek-ai/dsh-mcp-client'
+      inject: [researchDialogueRuntime]
+      config:
+        serverName: research_dialogue
+        transport: stdio
+        command: !!js ctx.researchDialogueRuntime.command
+        args: !!js ctx.researchDialogueRuntime.args
+        env: !!js ctx.researchDialogueRuntime.env
+        startupTimeoutMs: 300000
+        toolCallTimeoutMs: 120000
+        reconnect:
+          maxAttempts: 2
