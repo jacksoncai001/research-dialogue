@@ -63,7 +63,8 @@ class ResearchFlowTests(unittest.TestCase):
             self.assertEqual(download_result["next_action"], "wait_for_pdfs")
             self.assertEqual([item["title"] for item in download_result["pending_papers"]], [later["title"]])
             notice = download_result["manual_download_message"]
-            for expected in ("优先", later["title"], later["url"], str(self.root), "已下载", "核对全文"):
+            # Windows runners may give tempfile an 8.3 alias for the workspace path.
+            for expected in ("优先", later["title"], later["url"], str(self.root.resolve()), "已下载", "核对全文"):
                 self.assertIn(expected, notice)
             self.assertNotIn(first["title"], notice)
             self.assertIn("已下载", (self.workspace.archive / PROGRESS).read_text("utf-8"))
